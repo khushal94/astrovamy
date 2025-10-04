@@ -1,0 +1,68 @@
+{
+  "hero": {
+    "title": "Welcome to Astrova",
+    "subtitle": "Your personal gateway to trusted astrology insights",
+    "backgroundImageUrl": "https://cdn.astrova.com/hero-bg.jpg"
+  },
+  "about": {
+    "heading": "About Astrova",
+    "text": "Astrova combines centuries‑old astrological wisdom with modern technology to help you navigate life’s biggest decisions. Whether you seek love guidance, career clarity, or daily forecasts, our expert astrologers are here to illuminate your path."
+  },
+  "mission": {
+    "heading": "Our Mission",
+    "text": "At Astrova, we believe everyone deserves clarity and confidence in life’s journey. We bring together world‑class astrologers and cutting‑edge technology to deliver personalized, actionable insights at your fingertips."
+  },
+  "vision": {
+    "heading": "Our Vision",
+    "text": "To become the world’s most-loved astrology platform—empowering millions to make decisions with cosmic wisdom."
+  },
+  "values": [
+    {
+      "iconUrl": "https://cdn.astrova.com/icons/trust.svg",
+      "title": "Trust & Transparency",
+      "description": "We verify every astrologer and publish clear session policies so you always know what you’re getting."
+    },
+    {
+      "iconUrl": "https://cdn.astrova.com/icons/expertise.svg",
+      "title": "Expertise",
+      "description": "Our experts hold decades of experience across Vedic, Western, and modern astrology traditions."
+    },
+    {
+      "iconUrl": "https://cdn.astrova.com/icons/privacy.svg",
+      "title": "Privacy First",
+      "description": "Your data and questions remain confidential—no sharing, no leaks."
+    }
+  ],
+  "team": [
+    {
+      "name": "Lakshmi Sharma",
+      "role": "Chief Vedic Astrologer",
+      "photoUrl": "https://cdn.astrova.com/team/lakshmi.jpg",
+      "bio": "20+ years guiding clients through career, love and finance using traditional Vedic methods."
+    },
+    {
+      "name": "Amir Khan",
+      "role": "Numerology Specialist",
+      "photoUrl": "https://cdn.astrova.com/team/amir.jpg",
+      "bio": "Renowned for precise life‑path readings and numerological compatibility forecasts."
+    },
+    {
+      "name": "John Carter",
+      "role": "Astro‑Tech Lead",
+      "photoUrl": "https://cdn.astrova.com/team/john.jpg",
+      "bio": "Bridging astrology and AI to make your reading faster, smarter, and truly personalized."
+    }
+  ],
+  "testimonials": [
+    {
+      "user": "Priya R.",
+      "rating": 5,
+      "comment": "Astrova’s chart reading was spot‑on—helped me decide on my dream career path!"
+    },
+    {
+      "user": "Rahul M.",
+      "rating": 4,
+      "comment": "Easy booking, clear advice, and privacy guaranteed. Highly recommend."
+    }
+  ]
+}

@@ -1,0 +1,1085 @@
+// ---------- Prisma Generators / Datasource ----------
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../src/generated/prisma"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  male
+  female
+  other
+}
+
+enum Role {
+  user
+  astrologer
+  admin
+}
+
+enum Weekday {
+  sun
+  mon
+  tue
+  wed
+  thu
+  fri
+  sat
+}
+
+enum SessionType {
+  text
+  voice
+  video
+  report
+}
+
+enum QueueStatus {
+  sent
+  accepted
+  rejected
+  completed
+  failed
+}
+
+enum DiscountType {
+  percent
+  flat
+}
+
+enum CommissionType {
+  chat
+  voice
+  video
+  gift
+  report
+}
+
+enum PaymentStatus {
+  pending
+  success
+  failed
+}
+
+enum DeliveryStatus {
+  pending
+  shipped
+  delivered
+  cancelled
+  returned
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  completed
+  cancelled
+}
+
+enum LiveStatus {
+  scheduled
+  live
+  completed
+  offline
+}
+
+enum MediaType {
+  image
+  video
+}
+
+enum HoroscopeType {
+  daily
+  weekly
+  monthly
+  yearly
+}
+
+enum BannerType {
+  astrologer
+  astroshop
+}
+
+enum LogLevel {
+  info
+  warn
+  error
+}
+
+enum feedBackBy {
+  user
+  astrologer
+}
+
+//-----------------Admin-----------------------
+
+model Admin {
+  id           Int       @id @default(autoincrement())
+  email        String    @db.VarChar(191)
+  phone        String    @db.VarChar(15)
+  passwordHash String    @db.VarChar(255)
+  name         String    @db.VarChar(100)
+  avatarUrl    String?   @db.VarChar(255)
+  role         String    @default("admin") @db.VarChar(50)
+  lastLogin    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  isActive     Boolean   @default(true)
+  isDeleted    Boolean   @default(false)
+  addedBy      Int?
+  updatedBy    Int?
+
+  categoriesAdded          Category[]          @relation("CategoryAddedBy")
+  categoriesUpdated        Category[]          @relation("CategoryUpdatedBy")
+  NewsAdded                News[]              @relation("NewsAddedBy")
+  NewsUpdated              News[]              @relation("NewsUpdatedBy")
+  GiftSettingAdded         GiftSetting[]       @relation("GiftAddedBy")
+  GiftSettingUpdated       GiftSetting[]       @relation("GiftUpdatedBy")
+  SkillSettingAdded        SkillSetting[]      @relation("SkillAddedBy")
+  SkillSettingUpdated      SkillSetting[]      @relation("SkillUpdatedBy")
+  CommissionSettingAdded   CommissionSetting[] @relation("CommissionAddedBy")
+  CommissionSettingUpdated CommissionSetting[] @relation("CommissionUpdatedBy")
+  BlogAddedBy              Blog[]              @relation("BlogAdder")
+  BlogUpdatedBy            Blog[]              @relation("BlogUpdater")
+  CelebrityAddedBy         Celebrity[]         @relation("CelebrityAddedBy")
+  CelebrityUpdatedBy       Celebrity[]         @relation("CelebrityUpdatedBy")
+  PageAddedBy              Page[]              @relation("PageAddedBy")
+  PageUpdatedBy            Page[]              @relation("PageUpdatedBy")
+  BannerAddedBy            Banner[]            @relation("BannerAdder")
+  BannerUpdatedBy          Banner[]            @relation("BannerUpdater")
+
+  @@map("admin")
+}
+
+model AdminRole {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(50) // e.g. "superadmin", "admin"
+  module    Json // JSON field for storing module-level permissions
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("adminrole")
+}
+
+// ---------- User & Social ----------
+
+model User {
+  id           Int     @id @default(autoincrement())
+  phone        String? @unique @db.VarChar(15) // E.164 format max 15 chars
+  email        String? @unique @db.VarChar(100) // Indexed length safe for utf8mb4
+  passwordHash String? @db.VarChar(255) // bcrypt/argon hashes up to ~60-100
+
+  otpHash         String?   @db.VarChar(255)
+  otpExpiresAt    DateTime?
+  isPhoneVerified Boolean   @default(false)
+
+  firstName    String?   @db.VarChar(40)
+  lastName     String?   @db.VarChar(40)
+  gender       Gender?
+  dateOfBirth  DateTime?
+  timeOfBirth  String?   @db.VarChar(10) // e.g. "14:35"
+  placeOfBirth String?   @db.VarChar(191)
+
+  currentAddress String? @db.VarChar(255)
+  city           String? @db.VarChar(50)
+  state          String? @db.VarChar(50)
+  country        String? @db.VarChar(50)
+  pincode        String? @db.VarChar(6)
+
+  avatarUrl     String? @db.VarChar(255) // URLs can be long
+  languages     Json    @default("[]")
+  isBlocked     Boolean @default(false)
+  blockedReason String? @db.VarChar(255)
+
+  referCode String?  @unique @db.VarChar(10) // small alphanumeric code
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  following Follow[] @relation("userFollowing")
+  followers Follow[] @relation("userFollowers")
+
+  queues              Queue[]         @relation("QueueUser")
+  sessionsAsUser      Session[]       @relation("SessionUser")
+  chatMessages        ChatMessage[]   @relation("ChatSender")
+  payments            Payment[]
+  couponsUsed         CouponUsage[]
+  // giftTxnsGiven       GiftTxn[]       @relation("GiftBy")
+  giftTxnsReceived    GiftTxn[]       @relation("GiftAstro")
+  reviewsWritten      Review[]        @relation("ReviewBy")
+  // kundliCharts        KundliChart[]
+  storeOrders         StoreOrder[]
+  poojaBookingsAsUser PoojaBooking[]  @relation("PoojaBooking_User")
+  supportTickets      SupportTicket[] @relation("TicketUser")
+  supportAssigned     SupportTicket[] @relation("TicketAssignee")
+  auditLogs           AuditLog[]      @relation("AuditActor")
+  reportsGenerated    Report[]        @relation("ReportGenerator")
+  // feedbacks           Feedback[]      @relation("FeedbackUser")
+  referrals           Referral[]      @relation("ReferralReferrer")
+  referral            Referral?       @relation("ReferralReferred")
+
+  walletBalance   Float?        @default(0.0)
+  walletUpdatedOn DateTime?     @updatedAt
+  KundliChart     KundliChart[]
+  Feedback        Feedback[]
+  isFormFilled    Boolean       @default(false)
+  fcmToken        String?       @db.VarChar(255)
+
+  @@index([id])
+  @@map("user")
+}
+
+// ---------- User & Social ----------
+model Astrologer {
+  id           Int     @id @default(autoincrement())
+  phone        String? @unique @db.VarChar(15) // Mobile number length
+  email        String? @unique @db.VarChar(100) // Email max 100 chars
+  passwordHash String? @db.VarChar(255) // Hashed password
+
+  otpHash         String?   @db.VarChar(255)
+  otpExpiresAt    DateTime?
+  isPhoneVerified Boolean   @default(false)
+
+  isVerified   Boolean @default(false)
+  isFormFilled Boolean @default(false)
+
+  firstName    String?   @db.VarChar(50)
+  lastName     String?   @db.VarChar(50)
+  gender       Gender?
+  dateOfBirth  DateTime?
+  timeOfBirth  String?   @db.VarChar(10)
+  placeOfBirth String?   @db.VarChar(100)
+
+  currentAddress String? @db.VarChar(255)
+  city           String? @db.VarChar(50) // Max city name 50 chars
+  state          String? @db.VarChar(50)
+  country        String? @db.VarChar(50)
+  pincode        String? @db.Char(6) // Fixed 6 digits
+
+  avatarUrl String? @db.VarChar(255)
+  languages Json    @default("[]")
+
+  // Astrologer only
+  isApproved           Boolean  @default(false)
+  profileImage         String?  @db.VarChar(255)
+  primarySkills        Json     @default("[]")
+  allSkills            Json     @default("[]")
+  astrologerCategory   Json     @default("[]")
+  chatRate             Float?   @default(0.0)
+  voiceCallRate        Float?   @default(0.0)
+  videoCallRate        Float?   @default(0.0)
+  reportRate           Float?   @default(0.0)
+  experienceYrs        Int?     @default(0)
+  availability         Json     @default("[]") // [{day, from, to}]
+  about                String?  @db.Text
+  dailyContributionHrs Decimal? @default(0.0) @db.Decimal(5, 2)
+  worksElsewhere       Boolean  @default(false)
+  heardFrom            String?  @db.VarChar(100)
+  qualification        String?  @db.VarChar(100)
+  degree               String?  @db.VarChar(100)
+  university           String?  @db.VarChar(100)
+  websiteUrl           String?  @db.VarChar(255)
+  instagramUrl         String?  @db.VarChar(255)
+  facebookUrl          String?  @db.VarChar(255)
+  linkedinUrl          String?  @db.VarChar(255)
+  youtubeUrl           String?  @db.VarChar(255)
+  minEarningExpect     Decimal? @default(0.0) @db.Decimal(12, 2)
+  maxEarningExpect     Decimal? @default(0.0) @db.Decimal(12, 2)
+  longBio              String?  @db.MediumText
+  mainBusiness         String?  @db.VarChar(100)
+  foreignCountries     Int?     @default(0)
+  goodQualities        String?  @db.Text
+  biggestChallenge     String?  @db.Text
+
+  isBlocked     Boolean @default(false)
+  blockedReason String? @db.VarChar(255)
+
+  totalBookings          Int     @default(0)
+  callBookings           Int     @default(0)
+  chatBookings           Int     @default(0)
+  discountRate           Float?  @default(0.0)
+  rating                 Decimal @default(0.0) @db.Decimal(3, 2)
+  topCategory            String? @db.VarChar(100)
+  interviewTime          String? @db.VarChar(50)
+  whyOnBoard             String? @db.VarChar(255)
+  learnedAstrologyBy     String? @db.VarChar(255)
+  workingFullTime        String? @db.VarChar(80)
+  workingOnOtherPlatform String? @db.VarChar(5)
+  repeatQuestions        String? @db.VarChar(255)
+  referedBySomeone       String? @db.VarChar(5)
+
+  referCode String? @unique @db.VarChar(20)
+
+  isLive            Boolean             @default(false)
+  isChatAvailable   Boolean             @default(false)
+  isCallAvailable   Boolean             @default(false)
+  earnings          Float?              @default(0.0)
+  withdraw          Float?              @default(0.0)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  walletBalance     Float?              @default(0.0)
+  walletUpdatedOn   DateTime?           @updatedAt
+  lastPaidAt        DateTime?           @updatedAt
+  Review            Review[]            @relation("ReviewAstro")
+  Session           Session[]           @relation("SessionAstro")
+  // GiftTxn GiftTxn[] @relation("GiftAstro")
+  CommissionSetting CommissionSetting[]
+  updatedBy         Int?                @db.MediumInt
+  Feedback          Feedback[]
+  Story             Story[]             @relation("Story_Astrologer")
+  fcmToken          String?             @db.VarChar(255)
+  isCertified       Boolean             @default(false)
+  Queue             Queue[]             @relation("QueueAstrologer")
+
+  @@map("astrologer") // actual table name in MySQL
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String?  @db.VarChar(50) // Category name, up to 50 chars
+  icon      String?  @db.VarChar(255) // URL or file path
+  isActive  Boolean  @default(true)
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  addedBy   Int? // Admin who created this category
+  updatedBy Int? // Admin who last updated this category
+
+  addedByAdmin   Admin? @relation("CategoryAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("CategoryUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("categories")
+}
+
+model Follow {
+  follower    User     @relation("userFollowing", fields: [followerId], references: [id])
+  followerId  Int
+  following   User     @relation("userFollowers", fields: [followingId], references: [id])
+  followingId Int
+  createdAt   DateTime @default(now())
+
+  @@id([followerId, followingId])
+  @@map("follow")
+}
+
+model Referral {
+  id         Int      @id @default(autoincrement())
+  referrer   User     @relation("ReferralReferrer", fields: [referrerId], references: [id])
+  referrerId Int
+  referred   User     @relation("ReferralReferred", fields: [referredId], references: [id])
+  referredId Int      @unique
+  createdAt  DateTime @default(now())
+
+  @@map("referral")
+}
+
+// ---------- Consultation Stack ----------
+model Queue {
+  id           Int         @id @default(autoincrement())
+  astrologerId Int
+  userId       Int
+  requestType  String      @db.VarChar(20) // e.g. "chat", "voice", "video"
+  status       QueueStatus @default(sent)
+  requestedAt  DateTime    @default(now())
+  kundliId     Int?
+
+  user       User         @relation("QueueUser", fields: [userId], references: [id])
+  astrologer Astrologer   @relation("QueueAstrologer", fields: [astrologerId], references: [id])
+  kundli     KundliChart? @relation(fields: [kundliId], references: [id])
+
+  @@map("queue")
+}
+
+model Session {
+  id              Int         @id @default(autoincrement())
+  userId          Int
+  astrologerId    Int
+  queueId         Int
+  type            SessionType
+  startedAt       DateTime
+  endedAt         DateTime?
+  chargedMinutes  Int?
+  totalAmount     Float?      @default(0.0) // up to 99999999.99
+  commissionPct   Float?      @default(0.0) // percentage with 2 decimals
+  commissionValue Float?      @default(0.0) // percentage with 2 decimals
+
+  user       User          @relation("SessionUser", fields: [userId], references: [id])
+  astrologer Astrologer    @relation("SessionAstro", fields: [astrologerId], references: [id])
+  messages   ChatMessage[]
+  // commissionLogs CommissionLog[]
+
+  @@map("session")
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  sessionId Int
+  senderId  Int
+  message   String   @db.VarChar(2000) // reasonable max chat message size
+  createdAt DateTime @default(now())
+
+  session     Session      @relation(fields: [sessionId], references: [id])
+  sender      User         @relation("ChatSender", fields: [senderId], references: [id])
+  attachments Attachment[]
+
+  @@map("chatmessage")
+}
+
+model Attachment {
+  id         Int      @id @default(autoincrement())
+  messageId  Int
+  url        String   @db.VarChar(255)
+  mimeType   String   @db.VarChar(100)
+  uploadedAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id])
+
+  @@map("attachment")
+}
+
+// ---------- Monetisation ----------
+model Payment {
+  id         Int           @id @default(autoincrement())
+  userId     Int
+  provider   String        @db.VarChar(50) // e.g. Razorpay, Stripe, Paytm (50 is safe)
+  txnId      String        @unique @db.VarChar(100) // Transaction IDs vary, 100 is safe
+  amount     Float
+  currency   String        @db.VarChar(10) // ISO currency codes like "INR", "USD"
+  status     PaymentStatus
+  paymentFor String?       @db.VarChar(100) // short label, e.g. "chat", "call", "subscription"
+  createdAt  DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("payment")
+}
+
+model Coupon {
+  id           Int          @id @default(autoincrement())
+  code         String       @unique @db.VarChar(50) // Coupon codes (usually <=20, but 50 safe)
+  discountType DiscountType
+  value        Float?       @default(0.0) // monetary or percentage value
+  maxUses      Int          @db.MediumInt
+  usedCount    Int          @default(0)
+  expiresAt    DateTime?
+  isActive     Boolean      @default(true)
+
+  // audit fields
+  addedBy   Int? @db.MediumInt
+  updatedBy Int? @db.MediumInt
+
+  // relations
+  usages CouponUsage[]
+
+  @@map("coupon")
+}
+
+model CouponUsage {
+  id       Int      @id @default(autoincrement())
+  couponId Int
+  userId   Int
+  usedAt   DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("couponusage")
+}
+
+// ---------- Gifts & Commissions ----------
+
+model GiftSetting {
+  id        Int     @id @default(autoincrement())
+  name      String  @db.VarChar(100) // Gift name, up to 100 chars
+  imageUrl  String  @db.VarChar(255) // URL or file path
+  amount    Float?  @default(0.0) // Money value, max 99999999.99
+  isActive  Boolean @default(true)
+  isDeleted Boolean @default(false)
+
+  // audit fields
+  addedBy   Int? @db.MediumInt
+  updatedBy Int? @db.MediumInt
+
+  addedByAdmin   Admin? @relation("GiftAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("GiftUpdatedBy", fields: [updatedBy], references: [id])
+
+  // relations
+  // txns      GiftTxn[]
+  donations StreamDonation[] @relation("GiftSetting_StreamDonation")
+
+  @@map("giftsetting")
+}
+
+model GiftTxn {
+  id           Int      @id @default(autoincrement())
+  astrologerId Int      @db.MediumInt // Enough for millions of records
+  byId         Int      @db.MediumInt
+  giftId       Int      @db.MediumInt
+  amount       Float?   @default(0.0) // Amount sent
+  createdAt    DateTime @default(now())
+
+  // astrologer Astrologer        @relation("GiftAstro", fields: [astrologerId], references: [id])
+  // by         User        @relation("GiftBy", fields: [byId], references: [id])
+  // gift       GiftSetting @relation(fields: [giftId], references: [id])
+  User User[] @relation("GiftAstro")
+
+  @@map("gifttxn")
+}
+
+model CommissionSetting {
+  id           Int            @id @default(autoincrement())
+  astrologerId Int
+  type         CommissionType
+  percent      Float?         @default(0.0) // max 100.00 %
+  isActive     Boolean        @default(true)
+
+  // audit fields
+  addedBy   Int? @db.MediumInt
+  updatedBy Int? @db.MediumInt
+
+  astrologer     Astrologer @relation(fields: [astrologerId], references: [id])
+  addedByAdmin   Admin?     @relation("CommissionAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin?     @relation("CommissionUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("commissionsetting")
+}
+
+model CommissionLog {
+  id           Int            @id @default(autoincrement())
+  sessionId    Int            @db.MediumInt
+  astrologerId Int            @db.MediumInt
+  type         CommissionType
+  gross        Float?         @default(0.0) // gross earning
+  percent      Float?         @default(0.0) // percentage applied
+  net          Float?         @default(0.0) // net earning
+  createdAt    DateTime       @default(now())
+
+  // session Session @relation(fields: [sessionId], references: [id])
+  // astrologer User    @relation("CommissionLog_Astrologer", fields: [astrologerId], references: [id])
+
+  @@map("commissionlog")
+}
+
+// ---------- Astrologer & Skill Meta ----------
+model SkillSetting {
+  id        Int     @id @default(autoincrement())
+  name      String  @db.VarChar(80)
+  type      String  @default("primary")
+  isActive  Boolean @default(true)
+  isDeleted Boolean @default(false)
+  // audit fields
+  addedBy   Int?    @db.MediumInt
+  updatedBy Int?    @db.MediumInt
+
+  addedByAdmin   Admin? @relation("SkillAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("SkillUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("skillsetting")
+}
+
+model Review {
+  id           Int      @id @default(autoincrement())
+  astrologerId Int
+  byId         Int
+  rating       Int
+  comment      String?  @db.VarChar(2000)
+  createdAt    DateTime @default(now())
+  isActive     Boolean  @default(true)
+
+  astrologer Astrologer @relation("ReviewAstro", fields: [astrologerId], references: [id])
+  by         User       @relation("ReviewBy", fields: [byId], references: [id])
+
+  @@map("review")
+}
+
+// ---------- Kundli / Vedic Tools ----------
+model KundliChart {
+  id        Int      @id @default(autoincrement()) @db.MediumInt
+  userId    Int?     @db.MediumInt
+  name      String   @db.VarChar(100) // full name, reasonable size
+  gender    Gender? // enum, no size needed
+  dob       DateTime
+  tob       String   @db.VarChar(10) // HH:MM format or similar
+  pob       String   @db.VarChar(100) // place of birth, can be long
+  tzOffset  Float
+  chartJson Json?
+  createdAt DateTime @default(now())
+  lat       Float?
+  long      Float?
+
+  user        User?          @relation(fields: [userId], references: [id])
+  boyMatches  MatchRequest[] @relation("BoyChart")
+  girlMatches MatchRequest[] @relation("GirlChart")
+  Queue       Queue[]
+
+  @@map("kundlichart")
+}
+
+model MatchRequest {
+  id                  Int      @id @default(autoincrement())
+  boyChartId          Int
+  girlChartId         Int
+  gunScore            Float?
+  compatibilityReport Json?
+  createdAt           DateTime @default(now())
+
+  boyChart  KundliChart @relation("BoyChart", fields: [boyChartId], references: [id])
+  girlChart KundliChart @relation("GirlChart", fields: [girlChartId], references: [id])
+
+  @@map("matchrequest")
+}
+
+// ---------- Content / CMS ----------
+model Horoscope {
+  id          Int           @id @default(autoincrement()) @db.MediumInt
+  sign        String        @db.VarChar(30) // zodiac sign name (max ~20 chars, 30 safe)
+  type        HoroscopeType
+  date        DateTime?
+  periodStart DateTime?
+  periodEnd   DateTime?
+  summary     String?       @db.Text // flexible length, short or long
+  content     String?       @db.MediumText // detailed content
+  extras      Json?
+  isActive    Boolean       @default(true)
+
+  @@map("horoscope")
+}
+
+model Banner {
+  id         Int        @id @default(autoincrement()) @db.MediumInt
+  url        String     @db.VarChar(255) // image/file URL
+  location   String     @db.VarChar(100) // e.g. homepage, sidebar
+  fromDate   DateTime
+  toDate     DateTime
+  bannerType BannerType
+
+  // audit fields
+  addedBy   Int? @db.MediumInt
+  updatedBy Int? @db.MediumInt
+
+  addedByAdmin   Admin? @relation("BannerAdder", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("BannerUpdater", fields: [updatedBy], references: [id])
+
+  isActive Boolean @default(true)
+
+  @@map("banner")
+}
+
+model Notification {
+  id          Int      @id @default(autoincrement()) @db.MediumInt
+  title       String   @db.VarChar(150) // notification title
+  description String?  @db.VarChar(2000) // message body
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  for         Role
+
+  userId       Int? // nullable (if notification is for user)
+  astrologerId Int? // nullable (if notification is for astrologer)
+
+  @@map("notification")
+}
+
+model LiveEvent {
+  id           Int        @id @default(autoincrement())
+  title        String     @db.VarChar(150)
+  description  String?    @db.VarChar(5000)
+  hostId       Int
+  thumbnailUrl String?    @db.VarChar(255)
+  startTime    DateTime
+  endTime      DateTime?
+  status       LiveStatus
+  likesCount   Int        @default(0)
+
+  // host User @relation("LiveEvent_Host", fields: [hostId], references: [id])
+
+  @@map("liveevent")
+}
+
+model Story {
+  id           Int       @id @default(autoincrement())
+  astrologerId Int
+  title        String    @db.VarChar(150)
+  mediaUrl     String    @db.VarChar(255)
+  mediaType    MediaType
+  viewsCount   Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime?
+
+  astrologer Astrologer @relation("Story_Astrologer", fields: [astrologerId], references: [id])
+
+  @@map("story")
+}
+
+model CmsSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  valueJson Json
+  updatedAt DateTime @default(now())
+
+  @@map("cmssetting")
+}
+
+model DashboardMetric {
+  id               Int      @id @default(autoincrement())
+  snapshotDate     DateTime @unique
+  callRequests     Int
+  chatRequests     Int
+  reportRequests   Int
+  totalEarning     Float
+  totalCustomers   Int
+  totalAstrologers Int
+  totalOrders      Int?
+  totalStories     Int
+
+  @@map("dashboardmetric")
+}
+
+model Blog {
+  id          Int     @id @default(autoincrement())
+  slug        String  @unique
+  title       String
+  summary     String? @db.VarChar(2000)
+  contentHTML String  @db.LongText
+  tags        Json
+
+  previewImage String? @map("preview_image")
+  coverImage   String? @map("cover_image")
+
+  publish_by String?
+
+  addedById   Int? @map("added_by")
+  updatedById Int? @map("updated_by")
+
+  addedBy   Admin? @relation("BlogAdder", fields: [addedById], references: [id])
+  updatedBy Admin? @relation("BlogUpdater", fields: [updatedById], references: [id])
+
+  isDraft     Boolean   @default(true)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("blogs")
+}
+
+// ---------- Astromall / Store ----------
+model StoreProduct {
+  id            Int     @id @default(autoincrement())
+  name          String  @db.VarChar(150) // Product name (up to 150 chars)
+  sku           String  @unique @db.VarChar(100) // SKU codes can be long
+  category      String  @db.VarChar(100) // Category name
+  price         Float?  @default(0.0) // Money value
+  discountPrice Float?  @default(0.0) // Discounted price
+  stockQty      Int     @db.MediumInt // Stock qty
+  images        Json
+  description   String? @db.MediumText // Product descriptions can be long
+  isActive      Boolean @default(true)
+
+  orderItems StoreOrderItem[]
+
+  @@map("storeproduct")
+}
+
+model StoreOrder {
+  id              Int            @id @default(autoincrement())
+  orderNo         String         @unique @db.VarChar(50) // Order numbers usually short
+  userId          Int
+  total           Float?         @default(0.0) // Larger precision for totals
+  paymentStatus   PaymentStatus
+  deliveryStatus  DeliveryStatus
+  addressSnapshot Json
+  createdAt       DateTime       @default(now())
+
+  user  User             @relation(fields: [userId], references: [id])
+  items StoreOrderItem[]
+
+  @@map("storeorder")
+}
+
+model StoreOrderItem {
+  id        Int    @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  qty       Int
+  price     Float? @default(0.0)
+
+  order   StoreOrder   @relation(fields: [orderId], references: [id])
+  product StoreProduct @relation(fields: [productId], references: [id])
+
+  @@map("storeorderitem")
+}
+
+// ---------- Pooja & Ritual Booking ----------
+model PoojaCatalog {
+  id           Int     @id @default(autoincrement())
+  title        String  @db.VarChar(150)
+  description  String? @db.VarChar(5000)
+  basePrice    Float?  @default(0.0)
+  durationDays Int
+  imageUrl     String? @db.VarChar(255)
+  isActive     Boolean @default(true)
+
+  bookings PoojaBooking[]
+
+  @@map("poojacatalog")
+}
+
+model PoojaBooking {
+  id            Int           @id @default(autoincrement())
+  bookingNo     String        @unique
+  userId        Int
+  poojaId       Int
+  astrologerId  Int?
+  scheduleDate  DateTime
+  notes         String?       @db.VarChar(2000)
+  amount        Float?        @default(0.0)
+  paymentStatus PaymentStatus
+  bookingStatus BookingStatus
+
+  user  User         @relation("PoojaBooking_User", fields: [userId], references: [id])
+  pooja PoojaCatalog @relation(fields: [poojaId], references: [id])
+  // astrologer User?        @relation("PoojaBooking_Astrologer", fields: [astrologerId], references: [id])
+
+  @@map("poojabooking")
+}
+
+// ---------- Live Streaming ----------
+model LiveStream {
+  id           Int        @id @default(autoincrement())
+  astrologerId Int
+  title        String     @db.VarChar(150)
+  streamKey    String     @unique
+  rtmpUrl      String     @db.VarChar(255)
+  thumbnailUrl String?    @db.VarChar(255)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  status       LiveStatus
+  viewersCount Int        @default(0)
+
+  // astrologer User             @relation("LiveStreamAstro", fields: [astrologerId], references: [id])
+  chats     StreamChat[]
+  donations StreamDonation[]
+
+  @@map("livestream")
+}
+
+model StreamChat {
+  id        Int      @id @default(autoincrement())
+  streamId  Int
+  userId    Int
+  message   String   @db.VarChar(2000)
+  createdAt DateTime @default(now())
+
+  stream LiveStream @relation(fields: [streamId], references: [id])
+  // user   User       @relation(fields: [userId], references: [id])
+
+  @@map("streamchat")
+}
+
+model StreamDonation {
+  id        Int      @id @default(autoincrement())
+  streamId  Int
+  userId    Int
+  amount    Float?   @default(0.0)
+  giftId    Int?
+  createdAt DateTime @default(now())
+
+  stream LiveStream   @relation(fields: [streamId], references: [id])
+  // user   User         @relation(fields: [userId], references: [id])
+  gift   GiftSetting? @relation("GiftSetting_StreamDonation", fields: [giftId], references: [id])
+
+  @@map("streamdonation")
+}
+
+// ---------- Support & Audit ----------
+model SupportTicket {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  subject    String   @db.VarChar(255)
+  message    String   @db.VarChar(5000)
+  status     String   @db.VarChar(50) // e.g. open, in-progress, closed
+  assignedTo Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User  @relation("TicketUser", fields: [userId], references: [id])
+  assignee User? @relation("TicketAssignee", fields: [assignedTo], references: [id])
+
+  @@map("supportticket")
+}
+
+model AuditLog {
+  id           Int      @id @default(autoincrement())
+  actorId      Int
+  action       String   @db.VarChar(100)
+  targetType   String   @db.VarChar(100)
+  targetId     String   @db.VarChar(100)
+  snapshotJson Json
+  createdAt    DateTime @default(now())
+
+  actor User @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@map("auditlog")
+}
+
+model SystemLog {
+  id        Int      @id @default(autoincrement())
+  level     LogLevel
+  message   String   @db.VarChar(2000)
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@map("systemlog")
+}
+
+// ---------- Analytics ----------
+model UsageStat {
+  id           Int      @id @default(autoincrement())
+  date         DateTime @unique
+  dau          Int
+  sessions     Int
+  minutesSpent Int
+  revenue      Float
+
+  @@map("usage_stat")
+}
+
+model Report {
+  id             Int      @id @default(autoincrement())
+  reportName     String
+  parametersJson Json
+  resultJson     Json
+  generatedAt    DateTime @default(now())
+  generatedById  Int
+
+  generatedBy User @relation("ReportGenerator", fields: [generatedById], references: [id])
+
+  @@map("report")
+}
+
+model Celebrity {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  message   String   @db.VarChar(1000)
+  photoUrl  String?  @db.VarChar(255)
+  badgeUrl  String?  @db.VarChar(255)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  addedBy   Int? @db.MediumInt
+  updatedBy Int? @db.MediumInt
+
+  addedByAdmin   Admin? @relation("CelebrityAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("CelebrityUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("celebrity")
+}
+
+model Feedback {
+  id           Int        @id @default(autoincrement())
+  content      String     @db.Text
+  by           feedBackBy
+  astrologerId Int?       @map("astrologer_id")
+  userId       Int?       @map("user_id")
+  isAddressed  Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user       User?       @relation(fields: [userId], references: [id])
+  astrologer Astrologer? @relation(fields: [astrologerId], references: [id])
+
+  @@index([userId], name: "idx_user_id")
+  @@map("feedbacks")
+}
+
+model LandingSection {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  title     String   @db.VarChar(150)
+  subTitle  String?  @map("sub_title")
+  bodyHTML  String?  @map("body_html") @db.LongText
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cards LandingCard[]
+
+  @@map("landing_sections")
+}
+
+model LandingCard {
+  id               Int             @id @default(autoincrement())
+  iconUrl          String?         @map("icon_url")
+  title            String          @db.VarChar(150)
+  subTitle         String?         @db.VarChar(255)
+  slug             String?         @db.VarChar(100)
+  description      String          @db.Text
+  sortOrder        Int             @default(0) @map("sort_order")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  LandingSection   LandingSection? @relation(fields: [landingSectionId], references: [id])
+  landingSectionId Int?
+
+  @@map("landing_cards")
+}
+
+model News {
+  id          Int      @id @default(autoincrement())
+  channel     String   @db.VarChar(100)
+  link        String   @db.VarChar(255)
+  date        DateTime
+  description String   @db.VarChar(1000)
+  image       String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  isActive    Boolean  @default(true)
+
+  addedBy   Int? // Admin who created this category
+  updatedBy Int? // Admin who last updated this category
+
+  addedByAdmin   Admin? @relation("NewsAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("NewsUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("news")
+}
+
+model Setting {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique @db.VarChar(100)
+  description String? @db.Text
+  valueNumber Float?
+  valueString String? @db.VarChar(255)
+  valueJson   Json?   @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  addedBy   Int?
+  updatedBy Int?
+
+  @@map("settings")
+}
+
+model Page {
+  id        Int    @id @default(autoincrement())
+  title     String
+  content   String @db.Text
+  addedBy   Int?
+  updatedBy Int?
+
+  addedByAdmin   Admin? @relation("PageAddedBy", fields: [addedBy], references: [id])
+  updatedByAdmin Admin? @relation("PageUpdatedBy", fields: [updatedBy], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  isActive Boolean @default(true)
+
+  @@map("pages")
+}
